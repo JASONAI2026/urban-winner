@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>智能彩票数据统计分析系统</title>
+<style>
+  :root { --primary: #d32f2f; --secondary: #1565c0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; color: #222; }
+  .box { max-width: 650px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .tabs { display: flex; margin-bottom: 18px; border-bottom: 2px solid #eee; }
+  .tab { flex: 1; text-align: center; padding: 14px 0; font-size: 17px; font-weight: bold; cursor: pointer; color: #666; transition: 0.25s; }
+  .tab.active { color: #e65100; border-bottom: 3px solid #e65100; }
+  .content { display: none; }
+  .content.active { display: block; }
+  button.btn-run { background: #e65100; color: #fff; border: 0; border-radius: 8px; padding: 14px; font-size: 17px; cursor: pointer; width: 100%; font-weight: bold; box-shadow: 0 4px 10px rgba(230,81,0,.3); margin-bottom: 12px; }
+  button.btn-run:disabled { background: #aaa; box-shadow: none; }
+  .switch-box { display: flex; justify-content: center; margin-bottom: 12px; font-size: 14px; font-weight: bold; color: #d32f2f; background: #ffebee; padding: 10px; border-radius: 6px; border: 1px solid #ffcdd2; }
+  .switch-box label { display: flex; align-items: center; cursor: pointer; }
+  .switch-box input { width: 18px; height: 18px; margin-right: 6px; cursor: pointer; }
+  .manual-box { background: #f0f8ff; border: 1px dashed #4a90e2; border-radius: 8px; padding: 10px; margin-bottom: 14px; display: flex; gap: 8px; align-items: stretch; }
+  .manual-box input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  .manual-box button { background: #4a90e2; color: #fff; border: none; border-radius: 6px; padding: 0 14px; font-weight: bold; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 520px) {
+    .manual-box { flex-direction: column; }
+    .manual-box button { padding: 10px 14px; width: 100%; }
+  }
+  .score-board { display: flex; justify-content: space-between; align-items: center; background: #e8f5e9; border: 1px solid #4caf50; padding: 14px; border-radius: 8px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .score-board-left { font-size: 15px; font-weight: bold; color: #1b5e20; line-height: 1.85; }
+  .score-total { font-size: 20px; color: #d32f2f; font-weight: bold; }
+  .score-expense { font-size: 18px; color: #1565c0; font-weight: bold; }
+  .score-profit { font-size: 20px; font-weight: bold; }
+  .profit-plus { color: #2e7d32; }
+  .profit-minus { color: #c62828; }
+  .history-btn { background: #fff; color: #2e7d32; border: 1px solid #4caf50; padding: 7px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+  .history-panel { display: none; background: #f1f8e9; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px; margin-bottom: 14px; max-height: 280px; overflow-y: auto; }
+  .history-item { border-bottom: 1px dashed #c8e6c9; padding: 8px 0; font-size: 13px; color: #333; line-height: 1.6; }
+  .history-item:last-child { border-bottom: none; }
+  .history-item span.highlight { color: #d32f2f; font-weight: bold; }
+  .level-tag { font-size: 11px; font-weight: bold; padding: 1px 5px; border-radius: 3px; margin-left: 5px; color: #fff; }
+  .level-1 { background: #d32f2f; }
+  .level-2 { background: #e65100; }
+  .status { margin: 14px 0; color: #555; text-align: center; font-weight: bold; font-size: 14px; line-height: 1.5; }
+  .result-card { background: #fff8e1; border-left: 4px solid #ffb300; padding: 14px; border-radius: 8px; margin-top: 14px; display: none; }
+  .rule-tip { font-size: 12px; color: #666; margin-top: 5px; background: #fff; padding: 10px; border-radius: 4px; line-height: 1.6; }
+  .rule-tip span { color: #e65100; font-weight: bold; }
+  .latest-info { background: #fff3e0; border: 1px solid #ffcc80; padding: 12px; border-radius: 6px; margin-bottom: 10px; font-size: 14px; line-height: 1.8; color: #333; }
+  .latest-info b { color: #e65100; font-size: 15px; }
+  .period-title { font-size: 15px; font-weight: bold; color: #1565c0; margin: 14px 0 10px 0; border-left: 3px solid #1565c0; padding-left: 8px; }
+  .ticket { margin-top: 12px; padding-bottom: 12px; border-bottom: 1px dashed #ccc; }
+  .ticket:last-child { border-bottom: none; }
+  .ticket-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 8px; flex-wrap: wrap; }
+  .ticket-title { font-weight: bold; color: #333; }
+  .ticket-cold { border: 2px dashed #ff9800; background: #fffde7; padding: 12px; border-radius: 8px; margin-top: 18px; }
+  .ticket-cold .ticket-title { color: #e65100; font-size: 16px; }
+  .price-tag { font-size: 12px; color: #e65100; font-weight: bold; margin-left: 5px; background: #fff3e0; padding: 2px 6px; border-radius: 4px; border: 1px solid #ffcc80; }
+  .copy-btn { background: #2196f3; color: white; border: none; border-radius: 4px; padding: 4px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .copy-btn:hover { background: #1976d2; }
+  .copy-btn:active { background: #4caf50; }
+  .ball { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; color: #fff; font-weight: bold; font-size: 15px; margin: 2px; }
+  .red { background: var(--primary); }
+  .blue { background: var(--secondary); }
+  .warn { color: #b71c1c; font-size: 12px; margin-top: 18px; text-align: center; line-height: 1.5; }
+  .pool-info { font-size: 13px; color: #1565c0; background: #e3f2fd; padding: 10px; border-radius: 4px; margin-top: 10px; font-weight: bold; word-break: break-all; }
+  .cold-pool { font-size: 13px; color: #e65100; background: #fff3e0; padding: 10px; border-radius: 4px; margin-top: 10px; font-weight: bold; word-break: break-all; }
+  .custom-box { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 14px; margin-top: 18px; }
+  .custom-title { font-weight: bold; color: #6a1b9a; margin-bottom: 10px; font-size: 15px; }
+  .custom-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
+  .custom-controls select { padding: 7px; border-radius: 4px; border: 1px solid #ba68c8; font-size: 14px; font-weight: bold; color: #4a148c; }
+  .custom-controls button { background: #8e24aa; color: white; border: none; padding: 8px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  .custom-result { display: none; margin-top: 12px; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #e1bee7; }
+  .custom-result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .ticket-mult-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 14px; font-weight: bold; color: #d32f2f; flex-wrap: wrap; }
+  .ticket-mult-input { width: 72px; padding: 5px 6px; border: 1px solid #ffb300; border-radius: 4px; font-size: 15px; font-weight: bold; text-align: center; color: #d32f2f; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ssq', event)">双色球数据统计</div>
+    <div class="tab" onclick="switchTab('dlt', event)">大乐透数据统计</div>
+  </div>
+
+  <!-- 双色球 -->
+  <div id="tab-ssq" class="content active">
+    <button class="btn-run" onclick="fetchData('ssq', true)">开始分析双色球（全量刷新）</button>
+    <div class="manual-box">
+      <input type="text" id="manualInput-ssq" placeholder="如未同步，手动输入：26125 04 06 10 15 26 27 11">
+      <button onclick="addManualData('ssq')">保存并计算</button>
+    </div>
+    <div id="score-board-ssq" class="score-board" style="display:none;">
+      <div class="score-board-left">
+        累计中奖：<span class="score-total" id="total-ssq">0</span> 元<br>
+        累计支出：<span class="score-expense" id="expense-ssq">0</span> 元<br>
+        累计净盈亏：<span class="score-profit" id="profit-ssq">0</span> 元
+      </div>
+      <button class="history-btn" onclick="toggleHistory('ssq')">查看历史明细 ▾</button>
+    </div>
+    <div id="history-panel-ssq" class="history-panel"></div>
+    <div id="status-ssq" class="status">点击开始拉取 2003 年至今全量历史数据</div>
+    <div id="result-ssq" class="result-card">
+      <div class="rule-tip">
+        <span>核心算法：</span>转移频次 + 黄金和值(80-125) + 奇偶大小平衡 + 强制插大号(防撞车) + 防偏态连号同尾
+      </div>
+      <div id="latest-ssq" class="latest-info"></div>
+      <div id="pool-ssq" class="pool-info"></div>
+      <div id="target-period-title-ssq" class="period-title"></div>
+      <div id="cost-summary-ssq" class="pool-info" style="margin-bottom:12px;"></div>
+      <div id="tickets-ssq"></div>
+      <div id="cold-ticket-ssq" class="ticket-cold"></div>
+      <div class="custom-box">
+        <div class="custom-title">🎯 自定义复式（自动纳入累计支出与中奖）</div>
+        <div class="custom-controls">
+          <span>我要买：</span>
+          <select id="ssq-r-count">
+            <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11" selected>11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+          </select> 个红球 +
+          <select id="ssq-b-count">
+            <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+          </select> 个蓝球
+          <button onclick="generateCustom('ssq')">生成复式</button>
+        </div>
+        <div id="custom-result-ssq" class="custom-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大乐透 -->
+  <div id="tab-dlt" class="content">
+    <button class="btn-run" onclick="fetchData('dlt', true)">开始分析大乐透（全量刷新）</button>
+    <div class="switch-box">
+      <label><input type="checkbox" id="dlt-append" onchange="updateState('dlt')"> 追加投注（每注3元）</label>
+    </div>
+    <div class="manual-box">
+      <input type="text" id="manualInput-dlt" placeholder="如未同步，手动输入：26126 05 06 22 29 30 05 07">
+      <button onclick="addManualData('dlt')">保存并计算</button>
+    </div>
+    <div id="score-board-dlt" class="score-board" style="display:none;">
+      <div class="score-board-left">
+        累计中奖：<span class="score-total" id="total-dlt">0</span> 元<br>
+        累计支出：<span class="score-expense" id="expense-dlt">0</span> 元<br>
+        累计净盈亏：<span class="score-profit" id="profit-dlt">0</span> 元
+      </div>
+      <button class="history-btn" onclick="toggleHistory('dlt')">查看历史明细 ▾</button>
+    </div>
+    <div id="history-panel-dlt" class="history-panel"></div>
+    <div id="status-dlt" class="status">点击开始拉取 2007 年至今全量历史数据</div>
+    <div id="result-dlt" class="result-card">
+      <div class="rule-tip">
+        <span>核心算法：</span>转移频次 + 黄金和值(75-110) + 奇偶大小平衡 + 强制插大号(防撞车) + 防偏态连号同尾
+      </div>
+      <div id="latest-dlt" class="latest-info"></div>
+      <div id="pool-dlt" class="pool-info"></div>
+      <div id="target-period-title-dlt" class="period-title"></div>
+      <div id="cost-summary-dlt" class="pool-info" style="margin-bottom:12px;"></div>
+      <div id="tickets-dlt"></div>
+      <div id="cold-ticket-dlt" class="ticket-cold"></div>
+      <div class="custom-box">
+        <div class="custom-title">🎯 自定义复式（自动纳入累计支出与中奖）</div>
+        <div class="custom-controls">
+          <span>我要买：</span>
+          <select id="dlt-r-count">
+            <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9" selected>9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+          </select> 个前区 +
+          <select id="dlt-b-count">
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select> 个后区
+          <button onclick="generateCustom('dlt')">生成复式</button>
+        </div>
+        <div id="custom-result-dlt" class="custom-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn">彩票为独立随机事件，统计概率仅供参考，不保证中奖，请理性购彩。</div>
+</div>
+
+<script>
+let gDataA = [];
+let gDataB = [];
+let gMult = {
+  ssq: { base: 1, cold: 1, custom: 1 },
+  dlt: { base: 1, cold: 1, custom: 1 }
+};
+
+function nCr(n, r) {
+  if (r > n) return 0;
+  if (r === 0 || r === n) return 1;
+  let res = 1;
+  for (let i = 1; i <= r; i++) res = res * (n - i + 1) / i;
+  return Math.round(res);
+}
+
+function calcAmount(rCount, bCount, type, isAppend) {
+  let count = type === 'ssq' ? nCr(rCount, 6) * nCr(bCount, 1) : nCr(rCount, 5) * nCr(bCount, 2);
+  let price = (type === 'dlt' && isAppend) ? 3 : 2;
+  return { count, amount: count * price };
+}
+
+function normalizePeriod(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d{5}$/.test(s)) {
+    let yy = parseInt(s.slice(0, 2), 10);
+    let year = yy >= 70 ? 1900 + yy : 2000 + yy;
+    return String(year) + s.slice(2);
+  }
+  if (/^\d{4}$/.test(s)) {
+    let yy = parseInt(s.slice(0, 2), 10);
+    let year = yy >= 70 ? 1900 + yy : 2000 + yy;
+    return String(year) + s.slice(2).padStart(3, '0');
+  }
+  return s;
+}
+
+function getNextPeriod(p) {
+  let s = normalizePeriod(p);
+  if (/^\d{7}$/.test(s)) {
+    let y = parseInt(s.slice(0, 4), 10);
+    let seq = parseInt(s.slice(4), 10);
+    return String(y) + String(seq + 1).padStart(3, '0');
+  }
+  return String(parseInt(s, 10) + 1);
+}
+
+function switchTab(tabId, ev) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  if (ev && ev.target) ev.target.classList.add('active');
+  else {
+    const tab = document.querySelector(`.tab[onclick*="'${tabId}'"]`);
+    if (tab) tab.classList.add('active');
+  }
+  document.getElementById(`tab-${tabId}`).classList.add('active');
+}
+
+function updateState(type) {
+  if (type === 'dlt' && gDataB.length > 0) {
+    processB(gDataB, document.getElementById('status-dlt'), document.getElementById('result-dlt'), document.querySelector('#tab-dlt .btn-run'));
+  }
+}
+
+function fmtBalls(balls, type) {
+  let sorted = [...balls].sort((a, b) => a - b);
+  return sorted.map(x => `<span class="ball ${type}">${String(x).padStart(2, '0')}</span>`).join("");
+}
+
+function copyTicket(btn, reds, blues, mult) {
+  const m = Number(mult) || 1;
+  let rStr = [...reds].sort((a, b) => a - b).map(x => String(x).padStart(2, '0')).join(".");
+  let bStr = [...blues].sort((a, b) => a - b).map(x => String(x).padStart(2, '0')).join(".");
+  let str = `${rStr}+${bStr}(${m}倍)`;
+  navigator.clipboard.writeText(str).then(() => {
+    btn.innerText = "已复制!";
+    btn.style.background = "#4caf50";
+    setTimeout(() => { btn.innerText = "复制"; btn.style.background = "#2196f3"; }, 1500);
+  }).catch(() => {
+    prompt("请手动复制：", str);
+  });
+}
+
+function getCombinations(arr, size) {
+  let result = [];
+  function helper(start, current) {
+    if (current.length === size) { result.push([...current]); return; }
+    for (let i = start; i < arr.length; i++) {
+      current.push(arr[i]);
+      helper(i + 1, current);
+      current.pop();
+    }
+  }
+  helper(0, []);
+  return result;
+}
+
+function matchScoreA(rList, bList, winR, winB) {
+  let r = rList.filter(x => winR.includes(x)).length;
+  let b = bList[0] === winB ? 1 : 0;
+  if (r === 6 && b === 1) return { score: 5000000, level: 1 };
+  if (r === 6 && b === 0) return { score: 200000, level: 2 };
+  if (r === 5 && b === 1) return { score: 3000, level: 3 };
+  if ((r === 5 && b === 0) || (r === 4 && b === 1)) return { score: 200, level: 4 };
+  if ((r === 4 && b === 0) || (r === 3 && b === 1)) return { score: 10, level: 5 };
+  if (b === 1) return { score: 5, level: 6 };
+  return { score: 0, level: 0 };
+}
+
+function matchScoreB(fList, bList, winF, winB, isAppend) {
+  let f = fList.filter(x => winF.includes(x)).length;
+  let b = bList.filter(x => winB.includes(x)).length;
+  let base = 0, add = 0, level = 0;
+  if (f === 5 && b === 2) { base = 5000000; add = 4000000; level = 1; }
+  else if (f === 5 && b === 1) { base = 100000; add = 80000; level = 2; }
+  else if (f === 5 && b === 0) { base = 10000; level = 3; }
+  else if (f === 4 && b === 2) { base = 3000; level = 4; }
+  else if (f === 4 && b === 1) { base = 300; level = 5; }
+  else if (f === 3 && b === 2) { base = 200; level = 6; }
+  else if (f === 4 && b === 0) { base = 100; level = 7; }
+  else if ((f === 3 && b === 1) || (f === 2 && b === 2)) { base = 15; level = 8; }
+  else if ((f === 3 && b === 0) || (f === 2 && b === 1) || (f === 1 && b === 2) || (f === 0 && b === 2)) { base = 5; level = 9; }
+  return { score: isAppend ? base + add : base, level: level };
+}
+
+function calcComplexA(rList, bList, winR, winB) {
+  let totalScore = 0, bestLevel = 0;
+  if (!Array.isArray(rList) || !Array.isArray(bList) || rList.length < 6 || bList.length < 1) return { score: 0, level: 0 };
+  for (let rc of getCombinations(rList, 6)) {
+    for (let bc of getCombinations(bList, 1)) {
+      let res = matchScoreA(rc, bc[0], winR, winB);
+      totalScore += res.score;
+      if (res.level > 0 && (bestLevel === 0 || res.level < bestLevel)) bestLevel = res.level;
+    }
+  }
+  return { score: totalScore, level: bestLevel };
+}
+
+function calcComplexB(fList, bList, winF, winB, isAppend) {
+  let totalScore = 0, bestLevel = 0;
+  if (!Array.isArray(fList) || !Array.isArray(bList) || fList.length < 5 || bList.length < 2) return { score: 0, level: 0 };
+  for (let fc of getCombinations(fList, 5)) {
+    for (let bc of getCombinations(bList, 2)) {
+      let res = matchScoreB(fc, bc, winF, winB, isAppend);
+      totalScore += res.score;
+      if (res.level > 0 && (bestLevel === 0 || res.level < bestLevel)) bestLevel = res.level;
+    }
+  }
+  return { score: totalScore, level: bestLevel };
+}
+
+function updateUI(type) {
+  const kHist = type === 'ssq' ? 'histA' : 'histB';
+  let hList = JSON.parse(localStorage.getItem(kHist) || '[]');
+  let uniqueMap = new Map();
+  hList.forEach(item => uniqueMap.set(item.p, item));
+  hList = Array.from(uniqueMap.values());
+  localStorage.setItem(kHist, JSON.stringify(hList));
+
+  let totalWin = hList.reduce((sum, item) => sum + (Number(item.t) || 0), 0);
+  let totalExpense = hList.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+  let profit = totalWin - totalExpense;
+
+  document.getElementById(`total-${type}`).innerText = totalWin.toLocaleString();
+  document.getElementById(`expense-${type}`).innerText = totalExpense.toLocaleString();
+  let profitEl = document.getElementById(`profit-${type}`);
+  profitEl.innerText = (profit > 0 ? '+' : '') + profit.toLocaleString();
+  profitEl.className = 'score-profit ' + (profit >= 0 ? 'profit-plus' : 'profit-minus');
+
+  document.getElementById(`score-board-${type}`).style.display = 'flex';
+  let panel = document.getElementById(`history-panel-${type}`);
+  if (hList.length === 0) {
+    panel.innerHTML = '<div style="text-align:center;color:#999;padding:10px;">暂无历史结算记录</div>';
+    return;
+  }
+
+  hList.sort((a, b) => parseInt(b.p) - parseInt(a.p));
+  panel.innerHTML = hList.map(item => {
+    let appendText = item.append ? '<span style="color:#d32f2f;font-size:12px;">(含追加)</span>' : '';
+    let levelTag = '';
+    if (item.level === 1) levelTag = '<span class="level-tag level-1">一等奖</span>';
+    if (item.level === 2) levelTag = '<span class="level-tag level-2">二等奖</span>';
+    let multDesc = '';
+    if (item.multBase || item.multCold || item.multComp) {
+      const mb = Number(item.multBase) || 1;
+      const mc = Number(item.multCold) || 1;
+      const mp = Number(item.multComp) || 1;
+      multDesc = `<span style="color:#e65100;font-weight:bold;">[单式${mb}倍/冷号${mc}倍${item.multComp ? '/复式'+mp+'倍' : ''}]</span>`;
+    } else if (item.mult) {
+      multDesc = `<span style="color:#e65100;font-weight:bold;">[${item.mult}倍]</span>`;
+    }
+    let cost = Number(item.cost) || 0;
+    let win = Number(item.t) || 0;
+    let net = win - cost;
+    let netText = net >= 0 ? `净赚 +${net}元` : `净亏 ${net}元`;
+    let netStyle = net >= 0 ? 'color:#2e7d32;font-weight:bold;' : 'color:#c62828;font-weight:bold;';
+    return `<div class="history-item">
+      <b>第 ${item.p} 期：</b> ${multDesc} 投入 ${cost}元 ｜ 中奖 <span class="highlight">${win}元</span> ｜ <span style="${netStyle}">${netText}</span>${appendText} ${levelTag}
+    </div>`;
+  }).join('');
+}
+
+function toggleHistory(type) {
+  let panel = document.getElementById(`history-panel-${type}`);
+  panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+}
+
+function getManualData(type) {
+  return JSON.parse(localStorage.getItem(`manual_${type}`) || '[]');
+}
+function saveManualData(type, data) {
+  let list = getManualData(type);
+  let idx = list.findIndex(x => x.p === data.p);
+  if (idx >= 0) list[idx] = data; else list.push(data);
+  localStorage.setItem(`manual_${type}`, JSON.stringify(list));
+}
+
+async function fetchWithTimeout(url, timeout = 5000, options = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch(url, { ...options, signal: ctrl.signal });
+    clearTimeout(timer);
+    return res;
+  } catch (e) {
+    clearTimeout(timer);
+    throw e;
+  }
+}
+
+async function fetchTextWithProxy(url, timeout = 5000) {
+  const wraps = [
+    u => u,
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
+  ];
+  for (const wrap of wraps) {
+    try {
+      const res = await fetchWithTimeout(wrap(url), timeout);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (text && text.length > 500) return text;
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function fetchJsonWithTimeout(url, timeout = 4000) {
+  try {
+    const res = await fetchWithTimeout(url, timeout);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+function parse17500Text(text, type) {
+  const map = new Map();
+  if (!text) return map;
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    const s = line.trim().replace(/[,\t]+/g, ' ');
+    if (!s || (!/^\d{5}/.test(s) && !/^\d{7}/.test(s))) continue;
+    const parts = s.split(/\s+/);
+    if (parts.length < 8) continue;
+    const rawP = parts[0];
+    let idx = 1;
+    if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(parts[idx])) idx++;
+    const nums = parts.slice(idx, idx + 7).map(Number);
+    if (nums.length < 7 || nums.some(isNaN)) continue;
+    const p = normalizePeriod(rawP);
+    if (!p) continue;
+    if (type === 'ssq') {
+      const f = nums.slice(0, 6).sort((a, b) => a - b);
+      const b = [nums[6]];
+      if (f.every(x => x >= 1 && x <= 33) && b[0] >= 1 && b[0] <= 16) {
+        map.set(p, { p, f, b });
+      }
+    } else {
+      const f = nums.slice(0, 5).sort((a, b) => a - b);
+      const b = nums.slice(5, 7).sort((a, b) => a - b);
+      if (f.every(x => x >= 1 && x <= 35) && b.every(x => x >= 1 && x <= 12)) {
+        map.set(p, { p, f, b });
+      }
+    }
+  }
+  return map;
+}
+
+function parseGenericJson(data, type) {
+  const map = new Map();
+  if (!data) return map;
+  let list = [];
+  if (Array.isArray(data)) list = data;
+  else if (Array.isArray(data.data)) list = data.data;
+  else if (Array.isArray(data.draws)) list = data.draws;
+  else if (data.dlt && Array.isArray(data.dlt.list)) list = data.dlt.list;
+  else if (data.dlt && Array.isArray(data.dlt)) list = data.dlt;
+  else if (data.value && Array.isArray(data.value.list)) list = data.value.list;
+  else if (data.list && Array.isArray(data.list)) list = data.list;
+
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const rawP = item.code || item.issue || item.p || item.q || item.lotteryDrawNum || item.expect || item.period;
+    if (!rawP) continue;
+    const p = normalizePeriod(rawP);
+    if (!p) continue;
+
+    let f = item.red || item.reds || item.redBall || item.front || item.f || item.frontArea;
+    let b = item.blue !== undefined ? item.blue : (item.blueBall !== undefined ? item.blueBall : (item.back || item.b || item.backArea));
+
+    if (item.lotteryDrawResult) {
+      const nums = String(item.lotteryDrawResult).match(/\d+/g)?.map(Number) || [];
+      if (type === 'ssq' && nums.length >= 7) {
+        f = nums.slice(0, 6); b = nums[6];
+      } else if (type === 'dlt' && nums.length >= 7) {
+        f = nums.slice(0, 5); b = nums.slice(5, 7);
+      }
+    }
+
+    if (typeof f === 'string') f = f.match(/\d+/g)?.map(Number) || [];
+    if (typeof b === 'string' || typeof b === 'number') {
+      const bm = String(b).match(/\d+/g)?.map(Number) || [];
+      b = bm;
+    }
+
+    if (type === 'ssq') {
+      if (Array.isArray(f) && f.length >= 6 && b !== undefined) {
+        const fNums = f.slice(0, 6).map(Number).sort((a, c) => a - c);
+        const bNum = Array.isArray(b) ? Number(b[0]) : Number(b);
+        if (fNums.every(x => x >= 1 && x <= 33) && bNum >= 1 && bNum <= 16) {
+          map.set(p, { p, f: fNums, b: [bNum] });
+        }
+      }
+    } else {
+      if (Array.isArray(f) && Array.isArray(b) && f.length >= 5 && b.length >= 2) {
+        const fNums = f.slice(0, 5).map(Number).sort((a, c) => a - c);
+        const bNums = b.slice(0, 2).map(Number).sort((a, c) => a - c);
+        if (fNums.every(x => x >= 1 && x <= 35) && bNums.every(x => x >= 1 && x <= 12)) {
+          map.set(p, { p, f: fNums, b: bNums });
+        }
+      }
+    }
+  }
+  return map;
+}
+
+async function fetchSSQData(forceRefresh = true) {
+  const map = new Map();
+  const cached = JSON.parse(localStorage.getItem('cache_ssq') || '[]');
+  cached.forEach(item => {
+    const p = normalizePeriod(item.p);
+    if (p) map.set(p, { ...item, p });
+  });
+  getManualData('ssq').forEach(item => {
+    const p = normalizePeriod(item.p);
+    if (p) map.set(p, { ...item, p });
+  });
+
+  // 1. 单文件全量源
+  const fullUrls = [
+    'https://cdn.jsdelivr.net/gh/terry2010/china-lottery-caipiao-data@main/data/ssq.json',
+    'https://fastly.jsdelivr.net/gh/terry2010/china-lottery-caipiao-data@main/data/ssq.json',
+    'https://raw.githubusercontent.com/terry2010/china-lottery-caipiao-data/main/data/ssq.json'
+  ];
+  for (const u of fullUrls) {
+    const j = await fetchJsonWithTimeout(u + '?t=' + Date.now(), 4000);
+    if (j) {
+      const m = parseGenericJson(j, 'ssq');
+      if (m.size > 2000) {
+        m.forEach((v, k) => map.set(k, v));
+        break;
+      }
+    }
+  }
+
+  // 2. 年度文件
+  if (map.size < 2000) {
+    const bases = [
+      'https://cdn.jsdelivr.net/gh/wangdaodao/DoubleColorBall@main/data/',
+      'https://raw.githubusercontent.com/wangdaodao/DoubleColorBall/main/data/'
+    ];
+    const nowY = new Date().getFullYear();
+    const years = [];
+    for (let y = 2003; y <= nowY; y++) years.push(y);
+    async function fetchYear(y) {
+      for (const b of bases) {
+        try {
+          const j = await fetchJsonWithTimeout(`${b}${y}.json?t=${Date.now()}`, 2500);
+          if (!j) continue;
+          const m = parseGenericJson(j, 'ssq');
+          if (m.size > 0) { m.forEach((v, k) => map.set(k, v)); return; }
+        } catch(e) {}
+      }
+    }
+    const batchSize = 8;
+    for (let i = 0; i < years.length; i += batchSize) {
+      await Promise.all(years.slice(i, i + batchSize).map(fetchYear));
+    }
+  }
+
+  // 3. 17500 文本
+  if (map.size < 2000) {
+    const text = await fetchTextWithProxy('https://www.17500.cn/getData/ssq.TXT', 5000);
+    if (text) {
+      const m = parse17500Text(text, 'ssq');
+      m.forEach((v, k) => { if (!map.has(k)) map.set(k, v); });
+    }
+  }
+
+  gDataA = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+  if (gDataA.length > 0) localStorage.setItem('cache_ssq', JSON.stringify(gDataA));
+  if (gDataA.length === 0) throw new Error('双色球数据拉取失败，请检查网络或手动输入');
+  return gDataA;
+}
+
+async function fetchDLTData(forceRefresh = true) {
+  const map = new Map();
+  const cached = JSON.parse(localStorage.getItem('cache_dlt') || '[]');
+  cached.forEach(item => {
+    const p = normalizePeriod(item.p);
+    if (p) map.set(p, { ...item, p });
+  });
+  getManualData('dlt').forEach(item => {
+    const p = normalizePeriod(item.p);
+    if (p) map.set(p, { ...item, p });
+  });
+
+  // 1. 单文件全量源
+  const fullUrls = [
+    'https://cdn.jsdelivr.net/gh/musketeer0/lottery-data@main/lottery_data.json',
+    'https://fastly.jsdelivr.net/gh/musketeer0/lottery-data@main/lottery_data.json',
+    'https://raw.githubusercontent.com/musketeer0/lottery-data/main/lottery_data.json',
+    'https://cdn.jsdelivr.net/gh/terry2010/china-lottery-caipiao-data@main/data/dlt.json'
+  ];
+  for (const u of fullUrls) {
+    const j = await fetchJsonWithTimeout(u + '?t=' + Date.now(), 4000);
+    if (j) {
+      const m = parseGenericJson(j, 'dlt');
+      if (m.size > 100) {
+        m.forEach((v, k) => map.set(k, v));
+        if (m.size > 1500) break;
+      }
+    }
+  }
+
+  // 2. 17500 文本
+  if (map.size < 1500) {
+    const text = await fetchTextWithProxy('https://www.17500.cn/getData/dlt.TXT', 5000);
+    if (text) {
+      const m = parse17500Text(text, 'dlt');
+      m.forEach((v, k) => { if (!map.has(k)) map.set(k, v); });
+    }
+  }
+
+  // 3. 官方分页（最近30页）
+  if (map.size < 1500) {
+    const apiBase = 'https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo=';
+    async function fetchPage(pageNo) {
+      const url = apiBase + pageNo;
+      const proxies = [
+        u => u,
+        u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
+      ];
+      for (const wrap of proxies) {
+        try {
+          const res = await fetchWithTimeout(wrap(url), 3000, { headers: { 'Accept': 'application/json' } });
+          if (!res.ok) continue;
+          const j = await res.json();
+          const m = parseGenericJson(j, 'dlt');
+          if (m.size > 0) { m.forEach((v, k) => map.set(k, v)); return m.size; }
+        } catch(e) {}
+      }
+      return 0;
+    }
+    const pages = [];
+    for (let p = 1; p <= 30; p++) pages.push(p);
+    const batchSize = 10;
+    for (let i = 0; i < pages.length; i += batchSize) {
+      const counts = await Promise.all(pages.slice(i, i + batchSize).map(fetchPage));
+      if (counts.every(c => c === 0)) break;
+    }
+  }
+
+  gDataB = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+  if (gDataB.length > 0) localStorage.setItem('cache_dlt', JSON.stringify(gDataB));
+  if (gDataB.length === 0) throw new Error('大乐透数据拉取失败，请检查网络或手动输入');
+  return gDataB;
+}
+
+async function fetchData(type, forceRefresh = true) {
+  const btn = document.querySelector(`#tab-${type} .btn-run`);
+  const statusEl = document.getElementById(`status-${type}`);
+  const resultEl = document.getElementById(`result-${type}`);
+  btn.disabled = true;
+  statusEl.innerHTML = `正在更新全量数据...`;
+
+  // 先用缓存立即展示，避免点击后无反应
+  const cached = JSON.parse(localStorage.getItem(type === 'ssq' ? 'cache_ssq' : 'cache_dlt') || '[]');
+  if (cached.length > 0) {
+    if (type === 'ssq') {
+      gDataA = cached;
+      processA(gDataA, statusEl, resultEl, btn);
+    } else {
+      gDataB = cached;
+      processB(gDataB, statusEl, resultEl, btn);
+    }
+    statusEl.innerHTML = `已先用本地缓存（${cached.length}期）展示，正在后台更新全量...`;
+  }
+
+  try {
+    if (type === 'ssq') {
+      await fetchSSQData(forceRefresh);
+      processA(gDataA, statusEl, resultEl, btn);
+    } else {
+      await fetchDLTData(forceRefresh);
+      processB(gDataB, statusEl, resultEl, btn);
+    }
+  } catch (e) {
+    if (cached.length > 0) {
+      statusEl.innerHTML = `⚠️ 在线更新失败：${e.message}<br>已使用本地缓存 ${cached.length} 期数据。`;
+    } else {
+      statusEl.innerHTML = `❌ 获取失败：${e.message}<br>请稍后重试，或在上方手动输入当期号码。`;
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function addManualData(type) {
+  const val = document.getElementById(`manualInput-${type}`).value.trim();
+  if (!val) return alert("请输入完整号码！");
+  const p = val.split(/\s+/);
+  if (type === 'ssq') {
+    if (p.length < 8) return alert("双色球格式错误，需要8个数字（期号+6红+1蓝）。");
+    const batch = normalizePeriod(p[0]);
+    const f = p.slice(1, 7).map(Number).sort((a, b) => a - b);
+    const b = [Number(p[7])];
+    if (!batch || f.some(isNaN) || isNaN(b[0])) return alert("号码格式错误！");
+    saveManualData('ssq', { p: batch, f, b });
+    let map = new Map(gDataA.map(item => [item.p, item]));
+    map.set(batch, { p: batch, f, b });
+    gDataA = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+    localStorage.setItem('cache_ssq', JSON.stringify(gDataA));
+    processA(gDataA, document.getElementById('status-ssq'), document.getElementById('result-ssq'), document.querySelector('#tab-ssq .btn-run'));
+  } else {
+    if (p.length < 8) return alert("大乐透格式错误，需要8个数字（期号+5前区+2后区）。");
+    const batch = normalizePeriod(p[0]);
+    const f = p.slice(1, 6).map(Number).sort((a, b) => a - b);
+    const b = p.slice(6, 8).map(Number).sort((a, b) => a - b);
+    if (!batch || f.some(isNaN) || b.some(isNaN)) return alert("号码格式错误！");
+    saveManualData('dlt', { p: batch, f, b });
+    let map = new Map(gDataB.map(item => [item.p, item]));
+    map.set(batch, { p: batch, f, b });
+    gDataB = Array.from(map.values()).sort((a, b) => parseInt(a.p) - parseInt(b.p));
+    localStorage.setItem('cache_dlt', JSON.stringify(gDataB));
+    processB(gDataB, document.getElementById('status-dlt'), document.getElementById('result-dlt'), document.querySelector('#tab-dlt .btn-run'));
+  }
+  document.getElementById(`manualInput-${type}`).value = "";
+  alert(`✅ 已更新至第 ${normalizePeriod(p[0])} 期！`);
+}
+
+function calcTransfer(history) {
+  const nextMap = new Map();
+  for (let i = 0; i < history.length - 1; i++) {
+    const cur = history[i], nxt = history[i + 1];
+    for (let n of cur.f) {
+      for (let m of nxt.f) {
+        if (!nextMap.has(n)) nextMap.set(n, new Map());
+        const inner = nextMap.get(n);
+        inner.set(m, (inner.get(m) || 0) + 1);
+      }
+    }
+  }
+  const pool = new Map();
+  const last = history[history.length - 1];
+  for (let n of last.f) {
+    if (nextMap.has(n)) {
+      [...nextMap.get(n).entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .forEach(([num, freq]) => pool.set(num, (pool.get(num) || 0) + freq));
+    }
+  }
+  return [...pool.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+
+function calcCold(history, type) {
+  let act = {}, totalN = history.length;
+  const maxBall = type === 'ssq' ? 33 : 35;
+  for (let i = 1; i <= maxBall; i++) act[i] = 0;
+  history.forEach(item => {
+    item.f.forEach(n => { if (act[n] !== undefined) act[n]++; });
+  });
+  let theo = type === 'ssq' ? totalN * (6 / 33) : totalN * (5 / 35);
+  let missList = [];
+  for (let k in act) {
+    missList.push({ num: parseInt(k), miss: theo - act[k], actual: act[k] });
+  }
+  return missList.sort((a, b) => b.miss - a.miss);
+}
+
+function filterCombination(nums, type, lastNums, relax = false) {
+  nums = [...nums].sort((a, b) => a - b);
+  let len = nums.length;
+  let odd = nums.filter(n => n % 2 !== 0).length;
+  let sum = nums.reduce((a, b) => a + b, 0);
+  let c = 0, maxC = 0;
+  for (let i = 1; i < len; i++) {
+    if (nums[i] === nums[i - 1] + 1) { c++; maxC = Math.max(maxC, c); } else { c = 0; }
+  }
+  if (type === 'ssq' && !nums.some(n => n >= 32)) return false;
+  if (type === 'dlt' && !nums.some(n => n >= 32)) return false;
+  if (!relax) {
+    if (type === 'ssq' && (sum < 80 || sum > 125)) return false;
+    if (type === 'dlt' && (sum < 75 || sum > 110)) return false;
+  } else {
+    if (type === 'ssq' && (sum < 65 || sum > 135)) return false;
+    if (type === 'dlt' && (sum < 60 || sum > 125)) return false;
+  }
+  let span = nums[len - 1] - nums[0];
+  if (span < 15) return false;
+  if (maxC >= 2) return false;
+  if (type === 'ssq') {
+    if (len === 6 && !relax && (odd < 2 || odd > 4)) return false;
+    let big = nums.filter(n => n >= 17).length;
+    if (len === 6 && !relax && (big < 2 || big > 4)) return false;
+    let z1 = nums.filter(n => n <= 11).length;
+    let z2 = nums.filter(n => n >= 12 && n <= 22).length;
+    let z3 = nums.filter(n => n >= 23).length;
+    if (!relax && (z1 === 0 || z2 === 0 || z3 === 0)) return false;
+    if (relax && z1 === 0) return false;
+  } else {
+    if (len === 5 && !relax && (odd < 2 || odd > 3)) return false;
+    let big = nums.filter(n => n >= 18).length;
+    if (len === 5 && !relax && (big < 2 || big > 3)) return false;
+    let z1 = nums.filter(n => n <= 12).length;
+    let z2 = nums.filter(n => n >= 13 && n <= 24).length;
+    let z3 = nums.filter(n => n >= 25).length;
+    let az = 0; if (z1 > 0) az++; if (z2 > 0) az++; if (z3 > 0) az++;
+    if (!relax && az < 2) return false;
+    if (relax && z1 === 0) return false;
+  }
+  if (lastNums && !relax) {
+    let rep = nums.filter(n => lastNums.includes(n)).length;
+    if (rep > 2) return false;
+  }
+  let tails = nums.map(n => n % 10), tCount = {};
+  for (let t of tails) {
+    tCount[t] = (tCount[t] || 0) + 1;
+    if (!relax && tCount[t] > 2) return false;
+  }
+  return true;
+}
+
+function generateTickets(pool, sizes, type, lastNums, relax = false) {
+  let numPool = pool.map(x => x.num || x);
+  let base = [];
+  function findBase(s, cur) {
+    if (cur.length === sizes[0]) {
+      if (filterCombination(cur, type, lastNums, relax)) { base = [...cur].sort((a,b)=>a-b); return true; }
+      return false;
+    }
+    for (let i = s; i < numPool.length; i++) {
+      cur.push(numPool[i]);
+      if (findBase(i + 1, cur)) return true;
+      cur.pop();
+    }
+    return false;
+  }
+  findBase(0, []);
+  if (base.length === 0) base = numPool.slice(0, sizes[0]).sort((a, b) => a - b);
+
+  function expand(cur, sz) {
+    let res = [...cur];
+    for (let num of numPool) {
+      if (res.includes(num)) continue;
+      let test = [...res, num].sort((a, b) => a - b);
+      let c = 0, mc = 0;
+      for (let i = 1; i < test.length; i++) {
+        if (test[i] === test[i - 1] + 1) { c++; mc = Math.max(mc, c); } else { c = 0; }
+      }
+      if (mc < 2) {
+        res = test;
+        if (res.length === sz) break;
+      }
+    }
+    if (res.length < sz) {
+      for (let num of numPool) {
+        if (!res.includes(num)) res.push(num);
+        if (res.length === sz) break;
+      }
+    }
+    return res.sort((a, b) => a - b);
+  }
+  return {
+    base: base,
+    mid: expand(base, sizes[1]),
+    max: expand(expand(base, sizes[1]), sizes[2])
+  };
+}
+
+function generateColdTicket(coldPoolObjs, type, lastNums) {
+  const need = type === 'ssq' ? 6 : 5;
+  const maxBall = type === 'ssq' ? 33 : 35;
+  const minSum = type === 'ssq' ? 80 : 75;
+  const maxSum = type === 'ssq' ? 125 : 110;
+  const zone1Max = type === 'ssq' ? 11 : 12;
+  const ordered = [...coldPoolObjs].sort((a, b) => b.miss - a.miss);
+
+  function isValidColdSet(arr) {
+    arr = [...arr].sort((a, b) => a - b);
+    if (new Set(arr).size !== need) return false;
+    let sum = arr.reduce((a, b) => a + b, 0);
+    if (sum < minSum || sum > maxSum) return false;
+    let span = arr[arr.length - 1] - arr[0];
+    if (span < 15) return false;
+    let c = 0, mc = 0;
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i] === arr[i - 1] + 1) { c++; mc = Math.max(mc, c); } else c = 0;
+    }
+    if (mc >= 2) return false;
+    if (!arr.some(n => n <= zone1Max)) return false;
+    if (type === 'dlt') {
+      let z1 = arr.filter(n => n <= 12).length;
+      let z2 = arr.filter(n => n >= 13 && n <= 24).length;
+      let z3 = arr.filter(n => n >= 25).length;
+      let az = (z1 > 0 ? 1 : 0) + (z2 > 0 ? 1 : 0) + (z3 > 0 ? 1 : 0);
+      if (az < 2) return false;
+    } else {
+      let z1 = arr.filter(n => n <= 11).length;
+      let z2 = arr.filter(n => n >= 12 && n <= 22).length;
+      let z3 = arr.filter(n => n >= 23).length;
+      if (z1 === 0 || z2 === 0 || z3 === 0) return false;
+    }
+    let tails = {};
+    for (let n of arr) {
+      let t = n % 10;
+      tails[t] = (tails[t] || 0) + 1;
+      if (tails[t] > 2) return false;
+    }
+    return true;
+  }
+
+  const poolNums = ordered.map(x => x.num);
+  let best = null;
+  function search(start, cur) {
+    if (best) return;
+    if (cur.length === need) {
+      if (isValidColdSet(cur)) best = [...cur].sort((a, b) => a - b);
+      return;
+    }
+    let remaining = need - cur.length - 1;
+    let sumNow = cur.reduce((a, b) => a + b, 0);
+    for (let i = start; i < poolNums.length; i++) {
+      let n = poolNums[i];
+      if (sumNow + n + remaining * 1 > maxSum) continue;
+      cur.push(n);
+      let sortedCur = [...cur].sort((a, b) => a - b);
+      let c = 0, mc = 0;
+      for (let j = 1; j < sortedCur.length; j++) {
+        if (sortedCur[j] === sortedCur[j - 1] + 1) { c++; mc = Math.max(mc, c); } else c = 0;
+      }
+      if (mc < 2) search(i + 1, cur);
+      cur.pop();
+      if (best) return;
+    }
+  }
+  search(0, []);
+  if (best) return best;
+
+  let chosen = [];
+  for (let item of ordered) {
+    if (chosen.length >= Math.min(3, need)) break;
+    let n = item.num;
+    if (chosen.some(m => Math.abs(m - n) === 1)) continue;
+    let rem = need - chosen.length - 1;
+    let sumNow = chosen.reduce((a, b) => a + b, 0) + n;
+    if (sumNow + rem * 1 > maxSum + 15) continue;
+    chosen.push(n);
+  }
+  for (let n = 1; n <= maxBall && chosen.length < need; n++) {
+    if (chosen.includes(n)) continue;
+    let test = [...chosen, n].sort((a, b) => a - b);
+    let c = 0, mc = 0;
+    for (let j = 1; j < test.length; j++) {
+      if (test[j] === test[j - 1] + 1) { c++; mc = Math.max(mc, c); } else c = 0;
+    }
+    if (mc >= 2) continue;
+    chosen.push(n);
+  }
+  return chosen.slice(0, need).sort((a, b) => a - b);
+}
+
+function onTicketMultChange(type, slot) {
+  const el = document.getElementById(`${type}-mult-${slot}`);
+  if (!el) return;
+  let v = parseInt(el.value, 10);
+  if (!Number.isFinite(v) || v < 1) v = 1;
+  if (v > 999) v = 999;
+  el.value = v;
+  gMult[type][slot] = v;
+  updatePriceTags(type);
+  updateCostSummary(type);
+  syncMultipliersToPending(type);
+}
+
+function updatePriceTags(type) {
+  const isSSQ = type === 'ssq';
+  const isAppend = !isSSQ && document.getElementById('dlt-append')?.checked;
+  const unitPrice = isSSQ ? 2 : (isAppend ? 3 : 2);
+  const mBase = gMult[type].base;
+  const mCold = gMult[type].cold;
+  const mCustom = gMult[type].custom;
+
+  const baseEl = document.getElementById(`price-base-${type}`);
+  if (baseEl) baseEl.innerText = `1注 ${unitPrice}元 × ${mBase}倍 = ${unitPrice * mBase}元`;
+  const coldEl = document.getElementById(`price-cold-${type}`);
+  if (coldEl) coldEl.innerText = `1注 ${unitPrice}元 × ${mCold}倍 = ${unitPrice * mCold}元`;
+  const customEl = document.getElementById(`price-custom-${type}`);
+  if (customEl) {
+    const count = parseInt(customEl.dataset.count, 10);
+    const amount = parseInt(customEl.dataset.amount, 10);
+    if (count && amount) {
+      customEl.innerText = `${count}注 ${amount}元 × ${mCustom}倍 = ${amount * mCustom}元`;
+    }
+  }
+}
+
+function syncMultipliersToPending(type) {
+  const isSSQ = type === 'ssq';
+  const history = isSSQ ? gDataA : gDataB;
+  if (!history.length) return;
+  const latest = history[history.length - 1];
+  const nxtP = getNextPeriod(latest.p);
+  const key = isSSQ ? 'pA' : 'pB';
+  let pending = JSON.parse(localStorage.getItem(key) || '[]');
+  let rec = pending.find(r => r && (r.afterPeriod === latest.p || r.targetPeriod === nxtP));
+  if (!rec) return;
+  rec.multBase = gMult[type].base;
+  rec.multCold = gMult[type].cold;
+  rec.multComp = gMult[type].custom;
+  localStorage.setItem(key, JSON.stringify(pending));
+}
+
+function updateCostSummary(type) {
+  const isSSQ = type === 'ssq';
+  const history = isSSQ ? gDataA : gDataB;
+  if (!history.length) return;
+  const latest = history[history.length - 1];
+  const nxtP = getNextPeriod(latest.p);
+  const key = isSSQ ? 'pA' : 'pB';
+  const pending = JSON.parse(localStorage.getItem(key) || '[]');
+  const rec = pending.find(r => r && (r.afterPeriod === latest.p || r.targetPeriod === nxtP));
+  const isAppend = type === 'dlt' ? document.getElementById('dlt-append').checked : false;
+  const unitPrice = isSSQ ? 2 : (isAppend ? 3 : 2);
+  const mBase = gMult[type].base;
+  const mCold = gMult[type].cold;
+  const mCustom = gMult[type].custom;
+
+  const baseCost = unitPrice * mBase;
+  const coldCost = unitPrice * mCold;
+  let compCost = 0, compDesc = '';
+  if (rec && rec.complex && rec.complex.r && rec.complex.b) {
+    const info = calcAmount(rec.complex.r.length, rec.complex.b.length, type, isAppend);
+    compCost = info.amount * mCustom;
+    compDesc = ` + 复式(${rec.complex.r.length}+${rec.complex.b.length}，${info.count}注 ${info.amount}元×${mCustom}倍=${compCost}元)`;
+  }
+  const total = baseCost + coldCost + compCost;
+  const el = document.getElementById(`cost-summary-${type}`);
+  if (el) {
+    el.innerHTML = `本期（第 ${nxtP} 期）预计投入：单式(${unitPrice}元×${mBase}倍=${baseCost}元) + 冷号(${unitPrice}元×${mCold}倍=${coldCost}元)${compDesc} = <b style="color:#d32f2f;">合计 ${total} 元</b>`;
+  }
+}
+
+function restoreCustomResult(type) {
+  const isSSQ = type === 'ssq';
+  const history = isSSQ ? gDataA : gDataB;
+  if (!history.length) return;
+  const latest = history[history.length - 1];
+  const nxtP = getNextPeriod(latest.p);
+  const key = isSSQ ? 'pA' : 'pB';
+  const pending = JSON.parse(localStorage.getItem(key) || '[]');
+  const rec = pending.find(r => r && (r.afterPeriod === latest.p || r.targetPeriod === nxtP));
+  const resEl = document.getElementById(`custom-result-${type}`);
+
+  if (!rec || !rec.complex || !rec.complex.r || !rec.complex.b) {
+    if (resEl) resEl.style.display = 'none';
+    return;
+  }
+  const { r, b } = rec.complex;
+  const rCount = r.length, bCount = b.length;
+  const isAppend = !isSSQ && document.getElementById('dlt-append').checked;
+  const priceInfo = calcAmount(rCount, bCount, type, isAppend);
+  const mCustom = gMult[type].custom;
+  const totalComp = priceInfo.amount * mCustom;
+  const appendLabel = isAppend ? '<span style="color:red;font-size:12px;">(含追加)</span>' : '';
+
+  resEl.style.display = 'block';
+  resEl.innerHTML = `
+    <div class="custom-result-header">
+      <div style="font-weight:bold; color:#4a148c; font-size:15px;">
+        本期复式 ${rCount}+${bCount} ${appendLabel}：
+        <span class="price-tag" id="price-custom-${type}" data-count="${priceInfo.count}" data-amount="${priceInfo.amount}">${priceInfo.count}注 ${priceInfo.amount}元 × ${mCustom}倍 = ${totalComp}元</span>
+      </div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(r)}, ${JSON.stringify(b)}, ${mCustom})">一键复制</button>
+    </div>
+    <div style="padding-top:5px;">${fmtBalls(r, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(b, 'blue')}</div>
+    <div class="ticket-mult-row">
+      <span>复式倍数：</span>
+      <input type="number" id="${type}-mult-custom" class="ticket-mult-input" min="1" max="999" value="${mCustom}" oninput="onTicketMultChange('${type}','custom')" onchange="onTicketMultChange('${type}','custom')">
+      <span>倍</span>
+    </div>
+    <div style="font-size:12px;color:#2e7d32;margin-top:6px;">✅ 已纳入第 ${nxtP} 期累计支出与中奖核算</div>
+  `;
+}
+
+function isValidPendingRec(r) {
+  return r && r.base && Array.isArray(r.base.r) && r.base.r.length > 0 &&
+         r.cold && Array.isArray(r.cold.r) && r.cold.r.length > 0;
+}
+
+function processA(history, statusEl, resultEl, btn) {
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const lNum = parseInt(latest.p);
+  const nxtP = getNextPeriod(latest.p);
+  const mBase = gMult.ssq.base;
+  const mCold = gMult.ssq.cold;
+  const mCustom = gMult.ssq.custom;
+
+  let pending = JSON.parse(localStorage.getItem('pA') || '[]');
+  let uniqueMap = new Map();
+  pending.forEach(item => {
+    if (!item) return;
+    const key = item.afterPeriod || item.targetPeriod || '';
+    if (key) uniqueMap.set(key, item);
+  });
+  pending = Array.from(uniqueMap.values());
+
+  let hRec = JSON.parse(localStorage.getItem('histA') || '[]');
+  const rem = [];
+  let hasHighWin = false, highWinMsg = '';
+
+  for (let r of pending) {
+    if (!isValidPendingRec(r)) continue;
+    const isSettled = (r.afterPeriod && parseInt(latest.p) > parseInt(r.afterPeriod)) ||
+                      (!r.afterPeriod && parseInt(latest.p) >= parseInt(r.targetPeriod || '0'));
+    if (isSettled) {
+      let rMultBase = Number(r.multBase) || Number(r.multiplier) || 1;
+      let rMultCold = Number(r.multCold) || Number(r.multiplier) || 1;
+      let rMultComp = Number(r.multComp) || Number(r.multiplier) || 1;
+      let resBase = calcComplexA(r.base.r, [r.base.b], latest.f, latest.b[0]);
+      let resCold = calcComplexA(r.cold.r, [r.cold.b], latest.f, latest.b[0]);
+      let totalScore = resBase.score * rMultBase + resCold.score * rMultCold;
+      let bestLevel = Math.min(resBase.level || 99, resCold.level || 99);
+      let cost = 2 * rMultBase + 2 * rMultCold;
+
+      if (r.complex && r.complex.r && r.complex.b) {
+        let resComp = calcComplexA(r.complex.r, r.complex.b, latest.f, latest.b[0]);
+        totalScore += resComp.score * rMultComp;
+        bestLevel = Math.min(bestLevel, resComp.level || 99);
+        cost += calcAmount(r.complex.r.length, r.complex.b.length, 'ssq', false).amount * rMultComp;
+      }
+      if (bestLevel === 99) bestLevel = 0;
+
+      if ((bestLevel === 1 || bestLevel === 2) && !hasHighWin) {
+        hasHighWin = true;
+        highWinMsg = `第 ${latest.p} 期命中 ${bestLevel === 1 ? '一等奖' : '二等奖'}！`;
+      }
+      if (!hRec.some(h => h.p === latest.p)) {
+        hRec.push({ p: latest.p, t: totalScore, cost: cost, level: bestLevel, multBase: rMultBase, multCold: rMultCold, multComp: r.multComp ? rMultComp : undefined });
+      }
+    } else if (parseInt(r.targetPeriod || '0') > lNum) {
+      rem.push(r);
+    }
+  }
+
+  localStorage.setItem('histA', JSON.stringify(hRec));
+  updateUI('ssq');
+  if (hasHighWin) setTimeout(() => alert(`🎉 恭喜！历史预测中，${highWinMsg}`), 500);
+
+  const redPool = calcTransfer(history);
+  const coldPoolObjs = calcCold(history, 'ssq');
+
+  document.getElementById('latest-ssq').innerHTML = `最新一期开奖 (<b>${latest.p}</b>期)：<br>${fmtBalls(latest.f, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(latest.b, 'blue')}`;
+  document.getElementById('pool-ssq').innerHTML = `红球候选池Top15：${redPool.slice(0, 15).map(x => String(x).padStart(2, '0')).join(" ")}`;
+  document.getElementById('target-period-title-ssq').innerHTML = `预测下一期：第 <b>${nxtP}</b> 期号码（待开奖）`;
+
+  const blueMap = new Map();
+  let lastBlue = latest.b[0];
+  for (let i = 0; i < history.length - 1; i++) {
+    if (history[i].b[0] === lastBlue) {
+      blueMap.set(history[i + 1].b[0], (blueMap.get(history[i + 1].b[0]) || 0) + 1);
+    }
+  }
+  const bEnt = [...blueMap.entries()].sort((a, b) => b[1] - a[1]);
+  const tB1 = bEnt.length > 0 ? bEnt[0][0] : 1;
+
+  const { base } = generateTickets(redPool.map(x => ({ num: x })), [6, 7, 8], 'ssq', lastNums, false);
+  const coldT = generateColdTicket(coldPoolObjs, 'ssq', lastNums);
+
+  let bCount = new Array(17).fill(0);
+  history.forEach(item => { if (item.b[0] >= 1 && item.b[0] <= 16) bCount[item.b[0]]++; });
+  let mBlueList = [];
+  for (let i = 1; i <= 16; i++) mBlueList.push({ num: i, miss: history.length * (1 / 16) - bCount[i] });
+  mBlueList.sort((a, b) => b.miss - a.miss);
+  const coldB = mBlueList[0].num;
+
+  let nextRec = rem.find(r => r.afterPeriod === latest.p || r.targetPeriod === nxtP);
+  if (nextRec) {
+    nextRec.afterPeriod = latest.p;
+    nextRec.targetPeriod = nxtP;
+    nextRec.base = { r: base, b: tB1 };
+    nextRec.cold = { r: coldT, b: coldB };
+    nextRec.multBase = mBase;
+    nextRec.multCold = mCold;
+    if (!nextRec.multComp) nextRec.multComp = mCustom;
+  } else {
+    nextRec = {
+      afterPeriod: latest.p,
+      targetPeriod: nxtP,
+      base: { r: base, b: tB1 },
+      cold: { r: coldT, b: coldB },
+      multBase: mBase,
+      multCold: mCold,
+      multComp: mCustom
+    };
+    rem.push(nextRec);
+  }
+  localStorage.setItem('pA', JSON.stringify(rem));
+
+  const basePrice = 2 * mBase;
+  const coldPrice = 2 * mCold;
+  document.getElementById('tickets-ssq').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-title">单式 6+1：<span class="price-tag" id="price-base-ssq" data-unit="2">1注 2元 × ${mBase}倍 = ${basePrice}元</span></div>
+        <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(base)}, [${tB1}], ${mBase})">复制</button>
+      </div>
+      <div>${fmtBalls(base, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls([tB1], 'blue')}</div>
+      <div class="ticket-mult-row">
+        <span>单式倍数：</span>
+        <input type="number" id="ssq-mult-base" class="ticket-mult-input" min="1" max="999" value="${mBase}" oninput="onTicketMultChange('ssq','base')" onchange="onTicketMultChange('ssq','base')">
+        <span>倍</span>
+      </div>
+    </div>
+  `;
+
+  const top5Cold = coldPoolObjs.slice(0, 5).map(x => String(x.num).padStart(2, '0')).join('、');
+  const pickedFromTop5 = coldT.filter(n => coldPoolObjs.slice(0, 5).some(x => x.num === n)).map(x => String(x).padStart(2, '0')).join('、') || '无';
+  let coldTipHtml = coldPoolObjs.slice(0, 5).map(x => `号码 <b>${String(x.num).padStart(2, '0')}</b> (少出 ${x.miss.toFixed(1)} 次)`).join("；<br>");
+
+  document.getElementById('cold-ticket-ssq').innerHTML = `
+    <div class="ticket-header">
+      <div class="ticket-title">冷号回补 6+1：<span class="price-tag" id="price-cold-ssq">1注 2元 × ${mCold}倍 = ${coldPrice}元</span></div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(coldT)}, [${coldB}], ${mCold})">复制</button>
+    </div>
+    <div class="cold-pool" style="line-height:1.8;">
+      <b>Top5最冷红球：</b>${top5Cold}<br>
+      <b>本次回补实际入选最冷号：</b>${pickedFromTop5}<br>
+      ${coldTipHtml}
+    </div>
+    <div style="margin-top:10px;">${fmtBalls(coldT, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls([coldB], 'blue')}</div>
+    <div class="ticket-mult-row">
+      <span>冷号倍数：</span>
+      <input type="number" id="ssq-mult-cold" class="ticket-mult-input" min="1" max="999" value="${mCold}" oninput="onTicketMultChange('ssq','cold')" onchange="onTicketMultChange('ssq','cold')">
+      <span>倍</span>
+    </div>
+  `;
+
+  updateCostSummary('ssq');
+  restoreCustomResult('ssq');
+
+  resultEl.style.display = 'block';
+  statusEl.innerHTML = `分析完成！已基于 <strong>${history.length}</strong> 期数据计算。`;
+}
+
+function processB(history, statusEl, resultEl, btn) {
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const lNum = parseInt(latest.p);
+  const nxtP = getNextPeriod(latest.p);
+  const isAppend = document.getElementById('dlt-append').checked;
+  const unitPrice = isAppend ? 3 : 2;
+  const mBase = gMult.dlt.base;
+  const mCold = gMult.dlt.cold;
+  const mCustom = gMult.dlt.custom;
+
+  let pending = JSON.parse(localStorage.getItem('pB') || '[]');
+  let uniqueMap = new Map();
+  pending.forEach(item => {
+    if (!item) return;
+    const key = item.afterPeriod || item.targetPeriod || '';
+    if (key) uniqueMap.set(key, item);
+  });
+  pending = Array.from(uniqueMap.values());
+
+  let hRec = JSON.parse(localStorage.getItem('histB') || '[]');
+  const rem = [];
+  let hasHighWin = false, highWinMsg = '';
+
+  for (let r of pending) {
+    if (!isValidPendingRec(r)) continue;
+    const isSettled = (r.afterPeriod && parseInt(latest.p) > parseInt(r.afterPeriod)) ||
+                      (!r.afterPeriod && parseInt(latest.p) >= parseInt(r.targetPeriod || '0'));
+    if (isSettled) {
+      let rAppend = r.isAppend || false;
+      let rMultBase = Number(r.multBase) || Number(r.multiplier) || 1;
+      let rMultCold = Number(r.multCold) || Number(r.multiplier) || 1;
+      let rMultComp = Number(r.multComp) || Number(r.multiplier) || 1;
+      let resBase = calcComplexB(r.base.r, r.base.b, latest.f, latest.b, rAppend);
+      let resCold = calcComplexB(r.cold.r, r.cold.b, latest.f, latest.b, rAppend);
+      let totalScore = resBase.score * rMultBase + resCold.score * rMultCold;
+      let bestLevel = Math.min(resBase.level || 99, resCold.level || 99);
+      let rPrice = rAppend ? 3 : 2;
+      let cost = rPrice * rMultBase + rPrice * rMultCold;
+
+      if (r.complex && r.complex.r && r.complex.b) {
+        let resComp = calcComplexB(r.complex.r, r.complex.b, latest.f, latest.b, rAppend);
+        totalScore += resComp.score * rMultComp;
+        bestLevel = Math.min(bestLevel, resComp.level || 99);
+        cost += calcAmount(r.complex.r.length, r.complex.b.length, 'dlt', rAppend).amount * rMultComp;
+      }
+      if (bestLevel === 99) bestLevel = 0;
+
+      if ((bestLevel === 1 || bestLevel === 2) && !hasHighWin) {
+        hasHighWin = true;
+        highWinMsg = `第 ${latest.p} 期命中 ${bestLevel === 1 ? '一等奖' : '二等奖'}！`;
+      }
+      if (!hRec.some(h => h.p === latest.p)) {
+        hRec.push({ p: latest.p, t: totalScore, cost: cost, level: bestLevel, append: rAppend, multBase: rMultBase, multCold: rMultCold, multComp: r.complex ? rMultComp : undefined });
+      }
+    } else if (parseInt(r.targetPeriod || '0') > lNum) {
+      rem.push(r);
+    }
+  }
+
+  localStorage.setItem('histB', JSON.stringify(hRec));
+  updateUI('dlt');
+  if (hasHighWin) setTimeout(() => alert(`🎉 恭喜！历史预测中，${highWinMsg}`), 500);
+
+  const fPool = calcTransfer(history);
+  const coldPoolObjs = calcCold(history, 'dlt');
+
+  document.getElementById('latest-dlt').innerHTML = `最新一期开奖 (<b>${latest.p}</b>期)：<br>${fmtBalls(latest.f, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(latest.b, 'blue')}`;
+  document.getElementById('pool-dlt').innerHTML = `前区候选池Top15：${fPool.slice(0, 15).map(x => String(x).padStart(2, '0')).join(" ")}`;
+  document.getElementById('target-period-title-dlt').innerHTML = `预测下一期：第 <b>${nxtP}</b> 期号码（待开奖）`;
+
+  const bMap = new Map();
+  for (let i = 0; i < history.length - 1; i++) {
+    for (let b of latest.b) {
+      if (history[i].b.includes(b)) {
+        for (let nB of history[i + 1].b) bMap.set(nB, (bMap.get(nB) || 0) + 1);
+      }
+    }
+  }
+  let tBs = [...bMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).sort((a, b) => a - b);
+  if (tBs.length < 2) tBs = [1, 2];
+
+  const { base } = generateTickets(fPool.map(x => ({ num: x })), [5, 6, 8], 'dlt', lastNums, false);
+  const coldT = generateColdTicket(coldPoolObjs, 'dlt', lastNums);
+
+  let bCount = new Array(13).fill(0);
+  history.forEach(item => { item.b.forEach(n => { if (n >= 1 && n <= 12) bCount[n]++; }); });
+  let mBackList = [];
+  for (let i = 1; i <= 12; i++) mBackList.push({ num: i, miss: history.length * (2 / 12) - bCount[i] });
+  mBackList.sort((a, b) => b.miss - a.miss);
+  let coldBs = [mBackList[0].num, mBackList[1].num].sort((a, b) => a - b);
+
+  let nextRec = rem.find(r => r.afterPeriod === latest.p || r.targetPeriod === nxtP);
+  if (nextRec) {
+    nextRec.afterPeriod = latest.p;
+    nextRec.targetPeriod = nxtP;
+    nextRec.base = { r: base, b: tBs };
+    nextRec.cold = { r: coldT, b: coldBs };
+    nextRec.isAppend = isAppend;
+    nextRec.multBase = mBase;
+    nextRec.multCold = mCold;
+    if (!nextRec.multComp) nextRec.multComp = mCustom;
+  } else {
+    nextRec = {
+      afterPeriod: latest.p,
+      targetPeriod: nxtP,
+      base: { r: base, b: tBs },
+      cold: { r: coldT, b: coldBs },
+      isAppend: isAppend,
+      multBase: mBase,
+      multCold: mCold,
+      multComp: mCustom
+    };
+    rem.push(nextRec);
+  }
+  localStorage.setItem('pB', JSON.stringify(rem));
+
+  const basePrice = unitPrice * mBase;
+  const coldPrice = unitPrice * mCold;
+  document.getElementById('tickets-dlt').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-header">
+        <div class="ticket-title">单式 5+2：<span class="price-tag" id="price-base-dlt" data-unit="${unitPrice}">1注 ${unitPrice}元 × ${mBase}倍 = ${basePrice}元</span></div>
+        <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(base)}, ${JSON.stringify(tBs)}, ${mBase})">复制</button>
+      </div>
+      <div>${fmtBalls(base, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(tBs, 'blue')}</div>
+      <div class="ticket-mult-row">
+        <span>单式倍数：</span>
+        <input type="number" id="dlt-mult-base" class="ticket-mult-input" min="1" max="999" value="${mBase}" oninput="onTicketMultChange('dlt','base')" onchange="onTicketMultChange('dlt','base')">
+        <span>倍</span>
+      </div>
+    </div>
+  `;
+
+  const top5Cold = coldPoolObjs.slice(0, 5).map(x => String(x.num).padStart(2, '0')).join('、');
+  const pickedFromTop5 = coldT.filter(n => coldPoolObjs.slice(0, 5).some(x => x.num === n)).map(x => String(x).padStart(2, '0')).join('、') || '无';
+  const top2Back = mBackList.slice(0, 2).map(x => String(x.num).padStart(2, '0')).join('、');
+  let coldTipHtml = coldPoolObjs.slice(0, 5).map(x => `号码 <b>${String(x.num).padStart(2, '0')}</b> (少出 ${x.miss.toFixed(1)} 次)`).join("；<br>");
+
+  document.getElementById('cold-ticket-dlt').innerHTML = `
+    <div class="ticket-header">
+      <div class="ticket-title">冷号回补 5+2：<span class="price-tag" id="price-cold-dlt">1注 ${unitPrice}元 × ${mCold}倍 = ${coldPrice}元</span></div>
+      <button class="copy-btn" onclick="copyTicket(this, ${JSON.stringify(coldT)}, ${JSON.stringify(coldBs)}, ${mCold})">复制</button>
+    </div>
+    <div class="cold-pool" style="line-height:1.8;">
+      <b>Top5最冷前区：</b>${top5Cold}<br>
+      <b>本次回补实际入选最冷号：</b>${pickedFromTop5}<br>
+      <b>最冷后区 Top2：</b>${top2Back}<br>
+      ${coldTipHtml}
+    </div>
+    <div style="margin-top:10px;">${fmtBalls(coldT, 'red')} <span style="margin:0 5px;font-weight:bold">+</span> ${fmtBalls(coldBs, 'blue')}</div>
+    <div class="ticket-mult-row">
+      <span>冷号倍数：</span>
+      <input type="number" id="dlt-mult-cold" class="ticket-mult-input" min="1" max="999" value="${mCold}" oninput="onTicketMultChange('dlt','cold')" onchange="onTicketMultChange('dlt','cold')">
+      <span>倍</span>
+    </div>
+  `;
+
+  updateCostSummary('dlt');
+  restoreCustomResult('dlt');
+
+  resultEl.style.display = 'block';
+  statusEl.innerHTML = `分析完成！已基于 <strong>${history.length}</strong> 期数据计算。`;
+}
+
+function generateCustom(type) {
+  const isSSQ = type === 'ssq';
+  const rCount = parseInt(document.getElementById(`${type}-r-count`).value);
+  const bCount = parseInt(document.getElementById(`${type}-b-count`).value);
+  const isAppend = type === 'dlt' ? document.getElementById('dlt-append').checked : false;
+  const mult = gMult[type].custom;
+
+  if ((isSSQ && gDataA.length === 0) || (!isSSQ && gDataB.length === 0)) {
+    alert("请先点击上方按钮拉取历史数据！");
+    return;
+  }
+
+  const history = isSSQ ? gDataA : gDataB;
+  const latest = history[history.length - 1];
+  const lastNums = latest.f;
+  const nxtP = getNextPeriod(latest.p);
+  const redPool = calcTransfer(history);
+
+  const { base, mid, max } = generateTickets(
+    redPool.map(x => ({ num: x })),
+    isSSQ ? [6, 7, 8] : [5, 6, 8],
+    type,
+    lastNums,
+    false
+  );
+
+  const baseSize = isSSQ ? 6 : 5;
+  const midSize = isSSQ ? 7 : 6;
+  const maxSize = 8;
+  let rCombo = [];
+
+  if (rCount <= baseSize) rCombo = [...base].sort((a, b) => a - b);
+  else if (rCount <= midSize) rCombo = [...mid].sort((a, b) => a - b);
+  else if (rCount <= maxSize) rCombo = [...max].sort((a, b) => a - b);
+  else {
+    rCombo = [...max];
+    for (let num of redPool) {
+      if (rCombo.length >= rCount) break;
+      if (!rCombo.includes(num)) {
+        if (rCombo.includes(num - 1) && rCombo.includes(num - 2)) continue;
+        if (rCombo.includes(num + 1) && rCombo.includes(num + 2)) continue;
+        rCombo.push(num);
+      }
+    }
+  }
+
+  if (rCombo.length < rCount) {
+    for (let num of redPool) {
+      if (!rCombo.includes(num)) {
+        rCombo.push(num);
+        if (rCombo.length === rCount) break;
+      }
+    }
+  }
+  if (rCombo.length < rCount) {
+    const maxBall = isSSQ ? 33 : 35;
+    for (let num = 1; num <= maxBall && rCombo.length < rCount; num++) {
+      if (!rCombo.includes(num)) rCombo.push(num);
+    }
+  }
+  rCombo.sort((a, b) => a - b);
+
+  const blueMap = new Map();
+  let lastBlue = latest.b[0];
+  let bEnt = [];
+  if (isSSQ) {
+    for (let i = 0; i < history.length - 1; i++) {
+      if (history[i].b[0] === lastBlue) {
+        blueMap.set(history[i + 1].b[0], (blueMap.get(history[i + 1].b[0]) || 0) + 1);
+      }
+    }
+    bEnt = [...blueMap.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  } else {
+    for (let i = 0; i < history.length - 1; i++) {
+      for (let b of latest.b) {
+        if (history[i].b.includes(b)) {
+          for (let nB of history[i + 1].b) blueMap.set(nB, (blueMap.get(nB) || 0) + 1);
+        }
+      }
+    }
+    bEnt = [...blueMap.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  }
+
+  let bCombo = [];
+  if (isSSQ) {
+    let allBlue = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+    bCombo = [...new Set([...bEnt, ...allBlue])].slice(0, bCount).sort((a, b) => a - b);
+  } else {
+    let allBack = [1,2,3,4,5,6,7,8,9,10,11,12];
+    bCombo = [...new Set([...bEnt, ...allBack])].slice(0, bCount).sort((a, b) => a - b);
+  }
+
+  const priceInfo = calcAmount(rCount, bCount, type, isAppend);
+  const totalComp = priceInfo.amount * mult;
+  const appendLabel = isAppend ? '<span style="color:red;font-size:12px;">(含追加)</span>' : '';
+
+  const key = isSSQ ? 'pA' : 'pB';
+  let pending =
